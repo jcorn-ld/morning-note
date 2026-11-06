@@ -16,6 +16,7 @@
 				<h2>Positions</h2>
 			</div>
 			{% if positions %}
+				<div class="panel__body panel__body--scroll">
 				<table class="table">
 					<thead>
 						<tr><th>Symbol</th><th>Company</th></tr>
@@ -29,6 +30,7 @@
 						{% endfor %}
 					</tbody>
 				</table>
+				</div>
 			{% else %}
 				<p class="dim empty">No positions in <code>assets/positions.csv</code>.</p>
 			{% endif %}

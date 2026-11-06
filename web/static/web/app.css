@@ -112,10 +112,15 @@ h2 { font-size: clamp(18px, 1.55vw, 21px); }
 .empty { margin: 0; }
 
 .chart { height: 420px; width: 100%; }
+/* Scrollable panel body sized to the chart so the two panels share a height. */
+.panel__body--scroll { height: 420px; overflow-y: auto; }
 
 /* Table */
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th {
+	position: sticky;
+	top: 0;
+	background: var(--bg-raised);
 	text-align: left;
 	font-weight: 500;
 	font-size: 11px;

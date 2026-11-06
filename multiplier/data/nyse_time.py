@@ -25,7 +25,6 @@ class NYSETime(datetime.datetime):
 		date_time = datetime.datetime.fromtimestamp(time).astimezone(NYSETime.TIME_ZONE)
 		nyse_time = NYSETime(date_time.year, date_time.month, date_time.day, date_time.hour, date_time.minute,
 							 date_time.second)
-		datetime.datetime.fromtimestamp(milliseconds / 1000).astimezone(zoneinfo.ZoneInfo("America/New_York"))
 		return nyse_time
 
 	def plus_delta(self, years=0, months=0, weeks=0, days=0, hours=0, minutes=0, seconds=0):

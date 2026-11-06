@@ -3,10 +3,13 @@ Controllers. Each view parses the request, calls into `multiplier.*`, and render
 No data fetching, math, or LLM calls belong here.
 """
 
+import logging
+
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from multiplier.charting.ohlc import retrieve_daily_bars
 from multiplier.data.positions import get_positions
 from web.models import Brief
 
@@ -50,6 +53,9 @@ def ohlc_json(request, ticker):
 	{"time": "YYYY-MM-DD", "open", "high", "low", "close", "volume"} sorted ascending.
 	"""
 	ticker = ticker.upper()
-	# Recommended: bars = multiplier.charting.ohlc.to_lightweight(multiplier.data.prices.daily(ticker))
-	bars = []
+	try:
+		bars = retrieve_daily_bars(ticker)
+	except Exception:
+		logging.exception(f'daily bars failed for {ticker}')
+		bars = []
 	return JsonResponse(bars, safe=False)
