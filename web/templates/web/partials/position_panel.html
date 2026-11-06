@@ -1,12 +1,30 @@
+{% load verdict %}
 <div class="panel__head">
-	<h2>{{ ticker }}</h2>
-	{% if brief %}<span class="tag tag--{{ brief.side|lower }}">{{ brief.side }}</span>{% endif %}
+	<div class="panel__title">
+		<h2>{{ ticker }}{% if position %} <span class="dim">{{ position.company }}</span>{% endif %}</h2>
+		{% if brief %}<span class="tag tag--{{ brief.side|lower }}">{{ brief.side }}</span>{% endif %}
+	</div>
+	<form class="ticker-form">
+		<label class="label" for="article-count"># of articles</label>
+		<select class="input input--select mono" id="article-count" name="count"
+			hx-get="{% url 'position_panel' ticker %}" hx-trigger="change" hx-target="#position-panel" hx-swap="innerHTML">
+			{% for option in count_options %}<option value="{{ option }}"{% if option == count %} selected{% endif %}>{{ option }}</option>{% endfor %}
+		</select>
+	</form>
 </div>
 
 <div class="panel__cols">
 	<div>
 		<h3 class="label">Morning read</h3>
-		{% if brief %}
+		{% if check and check.score is not None %}
+			<div class="ai">
+				<h4 class="ai__title">
+					{% include "web/partials/ai_icon.html" %}
+					<span class="tag tag--{{ check.score|verdict_class }}">{{ check.score|verdict_label }} &mdash; {{ check.score|verdict_percent }}%</span>
+				</h4>
+				<p class="ai__read">{{ check.overall_read|linebreaksbr }}</p>
+			</div>
+		{% elif brief %}
 			<p>{{ brief.summary|linebreaksbr }}</p>
 		{% else %}
 			<p class="dim">No brief for {{ ticker }} yet.</p>
@@ -14,27 +32,37 @@
 	</div>
 
 	<div>
-		<h3 class="label">Thesis</h3>
-		{% if thesis %}
-			<p>{{ thesis }}</p>
-		{% else %}
-			<p class="dim">Thesis not loaded.</p>
-		{% endif %}
-	</div>
-
-	<div>
 		<h3 class="label">News</h3>
-		{% if news %}
+		{% if check and check.verdicts %}
 			<ul class="news">
-				{% for item in news %}
+				{% for verdict in check.verdicts %}
 					<li class="news__item">
-						<span class="news__time mono dim">{{ item.published }}</span>
-						<a class="news__link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title }}</a>
+						<details>
+							<summary class="news__summary">
+								<span class="news__time mono dim">{{ verdict.article.publish_time|date:"D j M, H:i" }} ET</span>
+								<span class="news__headline">{{ verdict.article.title }}</span>
+								{% if verdict.score is not None %}
+									<span class="tag tag--{{ verdict.score|verdict_class }} news__verdict">{{ verdict.score|verdict_label }} &mdash; {{ verdict.score|verdict_percent }}%</span>
+								{% endif %}
+							</summary>
+							<p class="news__excerpt">{{ verdict.excerpt }}... <a class="news__link" href="{{ verdict.article.link }}" target="_blank" rel="noopener">(read more)</a></p>
+							{% if verdict.score is not None %}
+								<div class="ai ai--article">
+									<h4 class="ai__title">
+										{% include "web/partials/ai_icon.html" %}
+										<span class="tag tag--{{ verdict.score|verdict_class }}">{{ verdict.score|verdict_label }} &mdash; {{ verdict.score|verdict_percent }}%</span>
+									</h4>
+									<p class="ai__rationale dim">{{ verdict.rationale }}</p>
+								</div>
+							{% endif %}
+						</details>
 					</li>
 				{% endfor %}
 			</ul>
-		{% else %}
+		{% elif check %}
 			<p class="dim">No headlines.</p>
+		{% else %}
+			<p class="dim">News unavailable.</p>
 		{% endif %}
 	</div>
 </div>

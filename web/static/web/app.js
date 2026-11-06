@@ -5,12 +5,17 @@
 	var panel = document.getElementById("position-panel");
 	var toggle = document.getElementById("theme-toggle");
 
+	function countQuery() {
+		var countEl = document.getElementById("article-count");
+		return countEl ? "?count=" + encodeURIComponent(countEl.value) : "";
+	}
+
 	function select(ticker) {
 		ticker = ticker.trim().toUpperCase();
 		if (!ticker) return;
 		if (input) input.value = ticker;
 		if (chartEl) Chart.load(ticker);
-		if (panel) htmx.ajax("GET", "/panel/" + encodeURIComponent(ticker) + "/", { target: "#position-panel", swap: "innerHTML" });
+		if (panel) htmx.ajax("GET", "/panel/" + encodeURIComponent(ticker) + "/" + countQuery(), { target: "#position-panel", swap: "innerHTML" });
 		document.querySelectorAll(".table__row").forEach(function (row) {
 			row.classList.toggle("is-active", row.dataset.ticker === ticker);
 		});

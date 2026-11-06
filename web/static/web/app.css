@@ -107,8 +107,11 @@ h2 { font-size: clamp(18px, 1.55vw, 21px); }
 }
 .panel--wide { grid-column: 1 / -1; }
 .panel__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.panel__cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
-.ticker-form { display: flex; gap: 8px; }
+.panel__cols { display: grid; grid-template-columns: 3fr 7fr; gap: 28px; }
+.ticker-form { display: flex; gap: 8px; align-items: center; }
+.panel__title { display: flex; align-items: center; gap: 12px; }
+.input--select { text-transform: none; width: auto; min-width: 72px; }
+.ticker-form .label { margin-bottom: 0; }
 .empty { margin: 0; }
 
 .chart { height: 420px; width: 100%; }
@@ -152,6 +155,21 @@ h2 { font-size: clamp(18px, 1.55vw, 21px); }
 .news__time { display: block; font-size: 11px; }
 .news__link { text-decoration: none; }
 .news__link:hover { text-decoration: underline; }
+.news__summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; cursor: pointer; list-style: none; }
+.news__summary::-webkit-details-marker { display: none; }
+.news__headline { grid-column: 1 / -1; }
+.news__verdict { grid-column: 2; grid-row: 1; align-self: center; white-space: nowrap; }
+.news__excerpt { margin: 8px 0 0 14px; font-size: 13px; color: var(--text-dim); }
+.tag--supports { color: var(--brand); border-color: var(--brand); }
+.tag--against { color: var(--rose); border-color: var(--rose); }
+
+/* AI reads: the overall one fills the Morning read column, the per-article one sits inside each news flyout */
+.ai { margin: 0; }
+.ai--article { margin: 10px 0 0 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ai__title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.ai__icon { width: 16px; height: 16px; color: var(--accent); flex: none; }
+.ai__rationale { margin: 0; font-size: 13px; }
+.ai__read { margin: 0; }
 
 .footer { padding: 24px 0 40px; font-size: 12px; color: var(--text-faint); }
 

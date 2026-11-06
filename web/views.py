@@ -9,8 +9,10 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from multiplier.analysis.thesis_check import check_thesis
 from multiplier.charting.ohlc import retrieve_daily_bars
-from multiplier.data.positions import get_positions
+from multiplier.data.news import CONFIG as NEWS, normalize_count
+from multiplier.data.positions import get_position, get_positions
 from web.models import Brief
 
 
@@ -32,17 +34,24 @@ def index(request):
 
 
 def position_panel(request, ticker):
-	"""HTMX target: re-renders the thesis/news panel for one ticker."""
+	"""HTMX target: re-renders the thesis/news panel for one ticker. `?count=` picks how many articles."""
 	ticker = ticker.upper()
+	count = normalize_count(request.GET.get("count"))
 	as_of = _latest_as_of()
 	brief = Brief.objects.filter(as_of=as_of, ticker=ticker).first() if as_of else None
-	# Recommended: thesis = multiplier.data.theses.load(settings.ASSETS_DIR / "theses", ticker)
-	# Recommended: news = multiplier.data.news.latest(ticker)
+	try:
+		check = check_thesis(ticker, count)
+	except Exception:
+		logging.exception(f'thesis check failed for {ticker}')
+		check = None
 	context = {
 		"ticker": ticker,
+		"position": get_position(ticker),
 		"brief": brief,
 		"thesis": None,
-		"news": [],
+		"check": check,
+		"count": count,
+		"count_options": NEWS.COUNT_OPTIONS,
 	}
 	return render(request, "web/partials/position_panel.html", context)
 

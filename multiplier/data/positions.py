@@ -46,3 +46,7 @@ def get_positions() -> [TradePosition]:
 def datetime_from_iso(value:str) -> NYSETime:
 	year, month, day = (int(part) for part in value.strip().split('-'))
 	return NYSETime(year, month, day)
+
+def get_position(symbol:str) -> TradePosition | None:
+	symbol = symbol.strip().upper()
+	return next((p for p in get_positions() if p.symbol == symbol), None)
