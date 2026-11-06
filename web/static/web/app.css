@@ -150,7 +150,8 @@ h2 { font-size: clamp(18px, 1.55vw, 21px); }
 .tag--short { color: var(--rose); border-color: var(--rose); }
 
 /* News */
-.news-col { position: relative; min-height: 300px; }
+/* Pre-sized to about five collapsed rows, capped at about ten; longer lists scroll inside the column. */
+.news-col { position: relative; min-height: 300px; max-height: 600px; overflow-y: auto; }
 .news { list-style: none; margin: 0; padding: 0; }
 .news__item { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .news__time { display: block; font-size: 11px; }

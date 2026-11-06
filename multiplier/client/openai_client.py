@@ -75,7 +75,8 @@ INTRO = (
 
 ARTICLES_INSTRUCTION = (
 	'\n'
-	'Below are {count} recent news articles returned by a search for {symbol}. Some may not concern the company at all. '
+	'Below are {count} recent news articles returned by a search for {symbol}, each labelled with a short id such as n1. '
+	'Some may not concern the company at all. '
 	'For each article, judge whether its content supports your thesis on a scale from 0 to 1, where 1 means strongly '
 	'supports, 0 means strongly undermines, and an article with no bearing on the thesis scores 0.5. Give a one- or '
 	'two-sentence rationale that cites the specific driver, risk, or catalyst the article touches.\n'
@@ -106,16 +107,20 @@ def assess_thesis(symbol:str, thesis_body:str, articles:[NewsArticle]) -> Thesis
 		return stub_assess_thesis(articles)
 	prompt = build_prompt(symbol, thesis_body, articles)
 	reply = request_assessment(prompt)
-	return parse_assessment(reply, [article.id for article in articles])
+	return parse_assessment(reply, prompt_keys(articles))
+
+def prompt_keys(articles:[NewsArticle]) -> dict:
+	"""Short per-prompt key (n1, n2, ...) -> article id. The model copies these reliably; the hash ids stay out of the prompt."""
+	return {f'n{n + 1}': article.id for n, article in enumerate(articles)}
 
 def build_prompt(symbol:str, thesis_body:str, articles:[NewsArticle], today:NYSETime | None = None) -> str:
 	today = today or NYSETime.now()
 	parts = [INTRO.format(today=today.strftime('%A %d %B %Y'), thesis_body=thesis_body.strip())]
 	parts.append(ARTICLES_INSTRUCTION.format(count=len(articles), symbol=symbol))
-	for article in articles:
+	for key, article in zip(prompt_keys(articles), articles):
 		published = article.publish_time.strftime('%Y-%m-%d %H:%M') if article.publish_time else 'unknown'
 		parts.append(ARTICLE.format(
-			id = article.id,
+			id = key,
 			published = published,
 			title = (article.title or '').strip(),
 			text = (article.text or '').strip()[:CONFIG.ARTICLE_TEXT_CHARS]
@@ -139,22 +144,33 @@ def request_assessment(prompt:str) -> str:
 	logging.info(f'{CONFIG.MODEL} usage: input={usage.input_tokens} output={usage.output_tokens} total={usage.total_tokens}')
 	return response.output_text
 
-def parse_assessment(reply:str, known_ids:[str]) -> ThesisAssessment:
-	"""Raw JSON text -> ThesisAssessment. Scores are clamped to 0..1; entries for ids we did not send are dropped."""
+def parse_assessment(reply:str, keys:dict) -> ThesisAssessment:
+	"""
+	Raw JSON text -> ThesisAssessment. Entries are matched to articles by the prompt key, never by position;
+	scores are clamped to 0..1 and entries whose key cannot be resolved are dropped.
+	"""
 	data = json.loads(reply)
-	known = set(known_ids)
 	assessments = []
 	for entry in data['articles']:
-		if entry['id'] not in known:
-			logging.warning(f'assessment for unknown article id {entry["id"]} dropped')
+		article_id = resolve_key(entry['id'], keys)
+		if article_id is None:
+			logging.warning(f'assessment for unknown article key {entry["id"]} dropped')
 			continue
 		assessments.append(ArticleAssessment(
-			article_id = entry['id'],
+			article_id = article_id,
 			score = clamp_score(entry['score']),
 			rationale = str(entry.get('rationale', '')).strip()
 		))
 	overall = data['overall']
 	return ThesisAssessment(articles=assessments, score=clamp_score(overall['score']), overall_read=str(overall['read']).strip())
+
+def resolve_key(key, keys:dict) -> str | None:
+	"""Exact key, else the one known key the returned key extends or truncates by a single character (a copy slip)."""
+	key = str(key).strip()
+	if key in keys:
+		return keys[key]
+	candidates = [known for known in keys if known == key[:-1] or known[:-1] == key]
+	return keys[candidates[0]] if len(candidates) == 1 else None
 
 def clamp_score(value) -> float:
 	return min(1.0, max(0.0, float(value)))
