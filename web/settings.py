@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-import dj_database_url
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -51,13 +50,8 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "web.wsgi.application"
 
-# DATABASE_URL is injected by Railway's Postgres plugin; local dev falls back to SQLite.
-DATABASES = {
-	"default": dj_database_url.config(
-		default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-		conn_max_age=600,
-	)
-}
+# No database: every piece of data is a cached read of a file or a network call (see multiplier/*).
+DATABASES = {}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "America/New_York"

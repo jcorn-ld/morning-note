@@ -19,7 +19,7 @@ class TradePosition:
 	pct_of_nav: float
 
 class CONFIG:
-	POSITIONS_EXPIRY_SECONDS = 300
+	POSITIONS_EXPIRY_SECONDS = 540
 	POSITIONS_CSV_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'positions.csv'
 
 positions_cache = diskcache.Cache(directory ='_cache/positions')

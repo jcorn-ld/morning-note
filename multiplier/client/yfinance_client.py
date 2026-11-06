@@ -32,8 +32,9 @@ class StockTick:
 	data_source: str
 
 class CONFIG:
-	HISTORY_EXPIRY_SECONDS = 600
-	NEWS_CACHE_EXPIRY_SECONDS = 300
+	HISTORY_EXPIRY_SECONDS = 540
+	NEWS_CACHE_EXPIRY_SECONDS = 540
+	ARTICLE_EXPIRY_SECONDS = 7 * 24 * 3600
 	NEWS_COUNT = 100
 
 history_cache = diskcache.Cache(directory ='_cache/yfinance/history')
@@ -103,13 +104,20 @@ def article_id(link:str) -> str:
 	"""Stable id for an article: the same link always yields the same id, so downstream caches keyed on ids survive a refetch."""
 	return hashlib.sha1(link.encode('utf-8')).hexdigest()[:16]
 
+article_cache = diskcache.Cache(directory ='_cache/yfinance/articles')
+@article_cache.memoize(name='article_cache', expire=CONFIG.ARTICLE_EXPIRY_SECONDS)
+def parse_article(link) -> (str, str):
+	"""Title and full text via newspaper. Cached per link since a body never changes; a failure raises so it is retried."""
+	article = Article(link)
+	article.download()
+	article.parse()
+	return article.title, article.text
+
 def download_article(link, fallback_title) -> (str, str):
 	"""Full text via newspaper; a failed download keeps the search-result title with empty text."""
 	try:
-		article = Article(link)
-		article.download()
-		article.parse()
-		return article.title or fallback_title, article.text
+		title, text = parse_article(link)
+		return title or fallback_title, text
 	except Exception:
 		logging.warning(f'could not download article {link}', exc_info=True)
 		return fallback_title, ''

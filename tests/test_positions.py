@@ -28,7 +28,6 @@ def test_get_positions_is_cached():
 	assert first is not second  # each call returns its own unpickled list, safe to sort in place
 
 
-@pytest.mark.django_db
 def test_index_lists_positions_alphabetized(client):
 	response = client.get("/")
 	assert response.status_code == 200

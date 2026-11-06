@@ -20,7 +20,7 @@ class Thesis:
 	# risk control, sources). Split `body` into those fields once a consumer needs them individually.
 
 class CONFIG:
-	THESES_EXPIRY_SECONDS = 300
+	THESES_EXPIRY_SECONDS = 540
 	THESES_DIR = Path(__file__).resolve().parents[2] / 'assets' / 'theses'
 	# e.g. "AMZN thesis (long).docx"
 	FILENAME_PATTERN = re.compile(r'^(?P<symbol>[A-Za-z.\-]+) thesis \((?P<side>long|short)\)\.docx$', re.IGNORECASE)

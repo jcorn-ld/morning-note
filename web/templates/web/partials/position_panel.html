@@ -2,7 +2,6 @@
 <div class="panel__head">
 	<div class="panel__title">
 		<h2>{{ ticker }}{% if position %} <span class="dim">{{ position.company }}</span>{% endif %}</h2>
-		{% if brief %}<span class="tag tag--{{ brief.side|lower }}">{{ brief.side }}</span>{% endif %}
 	</div>
 	<form class="ticker-form">
 		<label class="label" for="article-count"># of articles</label>
@@ -24,8 +23,6 @@
 				</h4>
 				<p class="ai__read">{{ check.overall_read|linebreaksbr }}</p>
 			</div>
-		{% elif brief %}
-			<p>{{ brief.summary|linebreaksbr }}</p>
 		{% else %}
 			<p class="dim">No brief for {{ ticker }} yet.</p>
 		{% endif %}
@@ -33,9 +30,9 @@
 
 	<div class="news-col">
 		<h3 class="label">News</h3>
-		{% if check and check.verdicts %}
+		{% if verdicts %}
 			<ul class="news">
-				{% for verdict in check.verdicts %}
+				{% for verdict in verdicts %}
 					<li class="news__item">
 						<details>
 							<summary class="news__summary">

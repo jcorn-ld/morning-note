@@ -3,11 +3,11 @@ from multiplier.client.yfinance_client import NewsArticle
 
 
 def test_check_thesis_zips_articles_with_scores():
-	check = check_thesis("amzn", 5)
+	check = check_thesis("amzn")
 	assert isinstance(check, ThesisCheck)
-	assert check.symbol == "AMZN" and check.count == 5
+	assert check.symbol == "AMZN"
 	assert check.thesis is not None and check.thesis.symbol == "AMZN"
-	assert len(check.verdicts) == 5
+	assert len(check.verdicts) == 100   # always the full fetch; the view slices
 	for verdict in check.verdicts:
 		assert isinstance(verdict.article, NewsArticle)
 		assert 0 <= verdict.score <= 1
@@ -19,9 +19,9 @@ def test_check_thesis_zips_articles_with_scores():
 
 
 def test_check_thesis_without_thesis_keeps_news_unscored():
-	check = check_thesis("SPY", 5)
+	check = check_thesis("SPY")
 	assert check.thesis is None
-	assert len(check.verdicts) == 5
+	assert len(check.verdicts) == 100
 	assert all(verdict.score is None for verdict in check.verdicts)
 	assert check.score is None
 	assert check.overall_read == ''
@@ -31,9 +31,9 @@ def test_assessment_failure_keeps_news_unscored(monkeypatch):
 	def boom(symbol, thesis_body, articles):
 		raise RuntimeError("openai down")
 	monkeypatch.setattr("multiplier.analysis.thesis_check.assess_thesis", boom)
-	check = check_thesis("AMZN", 5)
+	check = check_thesis("AMZN")
 	assert check.thesis is not None
-	assert len(check.verdicts) == 5
+	assert len(check.verdicts) == 100
 	assert all(verdict.score is None for verdict in check.verdicts)
 	assert check.score is None
 

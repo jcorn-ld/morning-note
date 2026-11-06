@@ -6,12 +6,13 @@ from multiplier.data.nyse_time import NYSETime
 
 
 class CONFIG:
-	DEFAULT_COUNT = 5
+	DEFAULT_COUNT = 5            # rows shown by default; the view slices
 	COUNT_OPTIONS = (5, 10, 20, 100)
+	FETCH_COUNT = 100            # always fetched and always scored, so the dropdown is a free re-render
 	STUB_HOURS_BETWEEN_ARTICLES = 3
 	STUB_LINK = 'https://example.com/{symbol}/lorem-ipsum-{n}'
 
-def get_news(symbol:str, count:int = CONFIG.DEFAULT_COUNT) -> [NewsArticle]:
+def get_news(symbol:str, count:int = CONFIG.FETCH_COUNT) -> [NewsArticle]:
 	"""Newest `count` articles for `symbol`. Caching lives in the client."""
 	logging.debug(f'getting {count} articles for {symbol}')
 	symbol = symbol.strip().upper()

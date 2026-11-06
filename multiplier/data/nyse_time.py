@@ -16,7 +16,8 @@ class NYSETime(datetime.datetime):
 			self = super().__new__(cls, year)
 		else:
 			self = super().__new__(cls, year=year, month=month, day=day, hour=hour, minute=minute, second=0, microsecond=0, tzinfo=None)
-		self.replace(tzinfo=cls.TIME_ZONE)
+		# No tz attach here: datetime is immutable, so replace() returned a discarded copy on 3.11 and on 3.13
+		# (where replace() re-enters this constructor for subclasses) it recursed until the process died.
 		return self
 
 	@staticmethod

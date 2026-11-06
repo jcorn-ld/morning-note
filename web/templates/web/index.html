@@ -1,5 +1,9 @@
 {% extends "web/base.html" %}
 
+{% block nav %}
+	{% if as_of %}<span class="header__meta">Report as of {{ as_of|date:"D j M, H:i" }} ET</span>{% endif %}
+{% endblock %}
+
 {% block content %}
 	<section class="hero">
 		<h1 class="hero__title">What changed overnight</h1>

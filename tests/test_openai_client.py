@@ -5,7 +5,7 @@ import pytest
 from multiplier.client import openai_client
 from multiplier.client.openai_client import (
 	CONFIG, ArticleAssessment, ThesisAssessment, assess_thesis, assessment_cache, build_prompt, parse_assessment,
-	prompt_keys, resolve_key,
+	brief_date, prompt_keys, resolve_key,
 )
 from multiplier.data.news import stub_news
 from multiplier.data.nyse_time import NYSETime
@@ -80,14 +80,17 @@ def test_resolve_key(returned, expected):
 
 def test_assess_thesis_sends_prompt_and_parses_reply(monkeypatch):
 	monkeypatch.delenv("MORNING_NOTE_STUBS")
-	articles = stub_news("AMZN", 4)
+	articles = stub_news("ZZTEST", 4)   # not a portfolio symbol: these tests delete their cache key
 	sent = []
 	def fake_request(prompt):
 		sent.append(prompt)
 		return canned_reply(articles)
 	monkeypatch.setattr(openai_client, "request_assessment", fake_request)
+	key = ("ZZTEST", brief_date())
+	assessment_cache.delete(key)   # never leave a fake reply in the real cache
 
-	assessment = assess_thesis("AMZN", "THESIS BODY", articles)
+	assessment = assess_thesis("ZZTEST", "THESIS BODY", articles)
+	assessment_cache.delete(key)
 
 	assert len(sent) == 1 and "THESIS BODY" in sent[0] and "--- ARTICLE id=n4 ---" in sent[0]
 	assert [a.article_id for a in assessment.articles] == [a.id for a in articles]
@@ -96,27 +99,29 @@ def test_assess_thesis_sends_prompt_and_parses_reply(monkeypatch):
 	assert assessment.overall_read.startswith("Net supportive")
 
 
-def test_request_assessment_is_cached_on_the_prompt(monkeypatch):
+def test_assess_thesis_is_cached_per_symbol_and_brief_day(monkeypatch):
+	monkeypatch.delenv("MORNING_NOTE_STUBS")
+	articles = stub_news("ZZTEST", 3)
 	calls = []
-	class FakeResponses:
-		def create(self, **kwargs):
-			calls.append(kwargs)
-			class Usage: input_tokens = 10; output_tokens = 5; total_tokens = 15
-			class Response: output_text = canned_reply([]); usage = Usage()
-			return Response()
-	class FakeOpenAI:
-		def __init__(self, **kwargs):
-			self.responses = FakeResponses()
-	monkeypatch.setattr(openai_client.openai, "OpenAI", FakeOpenAI)
-	prompt = "unique prompt for cache test"
-	key = openai_client.request_assessment.__cache_key__(prompt)
-	assessment_cache.delete(key)   # only this test's entry; never wipe real assessments
-
-	first = openai_client.request_assessment(prompt)
-	second = openai_client.request_assessment(prompt)
-
-	assert first == second
-	assert len(calls) == 1
-	assert calls[0]["model"] == CONFIG.MODEL
-	assert calls[0]["text"]["format"]["strict"] is True
+	def fake_request(prompt):
+		calls.append(prompt)
+		return canned_reply(articles)
+	monkeypatch.setattr(openai_client, "request_assessment", fake_request)
+	key = ("ZZTEST", brief_date())
 	assessment_cache.delete(key)
+
+	first = assess_thesis("ZZTEST", "THESIS", articles)
+	second = assess_thesis("ZZTEST", "THESIS", stub_news("ZZTEST", 7))   # different articles, same day: no new call
+
+	assert len(calls) == 1
+	assert first == second
+	assessment_cache.delete(key)
+
+
+@pytest.mark.parametrize("now, expected", [
+	(NYSETime(2026, 11, 6, 5, 59), "2026-11-05"),
+	(NYSETime(2026, 11, 6, 6, 0), "2026-11-06"),
+	(NYSETime(2026, 11, 6, 23, 30), "2026-11-06"),
+])
+def test_brief_day_rolls_at_six(now, expected):
+	assert brief_date(now) == expected

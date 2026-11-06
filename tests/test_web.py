@@ -1,14 +1,12 @@
 import pytest
 
 
-@pytest.mark.django_db
 def test_index_renders(client):
 	response = client.get("/")
 	assert response.status_code == 200
 	assert b"Positions" in response.content
 
 
-@pytest.mark.django_db
 def test_ohlc_json_contract(client, monkeypatch):
 	bars = [{"time": "2026-11-05", "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5, "volume": 10}]
 	monkeypatch.setattr("web.views.retrieve_daily_bars", lambda symbol: bars if symbol == "SPY" else [])
@@ -17,7 +15,6 @@ def test_ohlc_json_contract(client, monkeypatch):
 	assert response.json() == bars
 
 
-@pytest.mark.django_db
 def test_ohlc_json_fails_soft(client, monkeypatch):
 	def boom(symbol):
 		raise RuntimeError("upstream down")
@@ -27,14 +24,12 @@ def test_ohlc_json_fails_soft(client, monkeypatch):
 	assert response.json() == []
 
 
-@pytest.mark.django_db
 def test_position_panel_partial(client):
 	response = client.get("/panel/spy/")
 	assert response.status_code == 200
 	assert b"SPY" in response.content
 
 
-@pytest.mark.django_db
 def test_position_panel_shows_company_news_and_verdicts(client):
 	from html import unescape
 	html = unescape(client.get("/panel/amzn/").content.decode())
@@ -52,7 +47,6 @@ def test_position_panel_shows_company_news_and_verdicts(client):
 	assert "Thesis not loaded" not in html
 
 
-@pytest.mark.django_db
 def test_position_panel_count_param(client):
 	assert client.get("/panel/amzn/?count=100").content.decode().count('class="news__item"') == 100
 	html = client.get("/panel/amzn/?count=7").content.decode()
@@ -60,12 +54,24 @@ def test_position_panel_count_param(client):
 	assert '<option value="5" selected>' in html
 
 
-@pytest.mark.django_db
 def test_position_panel_fails_soft(client, monkeypatch):
-	def boom(symbol, count):
+	def boom(symbol):
 		raise RuntimeError("upstream down")
 	monkeypatch.setattr("web.views.check_thesis", boom)
 	response = client.get("/panel/amzn/")
 	assert response.status_code == 200
 	assert b"News unavailable" in response.content
 	assert b"Amazon.com, Inc." in response.content
+
+
+def test_index_header_shows_last_run(client, monkeypatch):
+	from multiplier.data.nyse_time import NYSETime
+	monkeypatch.setattr("web.views.last_run", lambda: NYSETime(2026, 11, 6, 7, 25))
+	html = client.get("/").content.decode()
+	assert "Report as of Fri 6 Nov, 07:25 ET" in html
+
+
+def test_index_header_without_a_run(client, monkeypatch):
+	monkeypatch.setattr("web.views.last_run", lambda: None)
+	html = client.get("/").content.decode()
+	assert "Report as of" not in html

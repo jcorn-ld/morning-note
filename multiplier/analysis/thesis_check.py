@@ -17,7 +17,6 @@ class ArticleVerdict:
 @dataclass
 class ThesisCheck:
 	symbol: str
-	count: int
 	thesis: Thesis | None
 	verdicts: [ArticleVerdict]
 	score: float | None
@@ -26,23 +25,23 @@ class ThesisCheck:
 class CONFIG:
 	EXCERPT_CHARS = 200
 
-def check_thesis(symbol:str, count:int) -> ThesisCheck:
+def check_thesis(symbol:str) -> ThesisCheck:
 	"""
 	The one object the position panel renders: thesis, latest news, and the per-article and overall verdicts.
 	Pure assembly; every network call underneath (news, thesis file, OpenAI) carries its own cache.
 	"""
 	symbol = symbol.strip().upper()
-	logging.debug(f'checking thesis for {symbol} against {count} articles')
+	logging.debug(f'checking thesis for {symbol}')
 	thesis = get_thesis(symbol)
-	articles = get_news(symbol, count)
+	articles = get_news(symbol)
 	if thesis is None or not articles:
-		return ThesisCheck(symbol, count, thesis, unscored(articles), None, '')
+		return ThesisCheck(symbol, thesis, unscored(articles), None, '')
 
 	try:
 		assessment = assess_thesis(symbol, thesis.body, articles)
 	except Exception:
 		logging.exception(f'assessment failed for {symbol}; showing news unscored')
-		return ThesisCheck(symbol, count, thesis, unscored(articles), None, '')
+		return ThesisCheck(symbol, thesis, unscored(articles), None, '')
 
 	scored = {a.article_id: a for a in assessment.articles}
 	verdicts = []
@@ -54,7 +53,7 @@ def check_thesis(symbol:str, count:int) -> ThesisCheck:
 			score = assessed.score if assessed else None,
 			rationale = assessed.rationale if assessed else ''
 		))
-	return ThesisCheck(symbol, count, thesis, verdicts, assessment.score, assessment.overall_read)
+	return ThesisCheck(symbol, thesis, verdicts, assessment.score, assessment.overall_read)
 
 def unscored(articles:[NewsArticle]) -> [ArticleVerdict]:
 	return [ArticleVerdict(article, excerpt(article.text), None, '') for article in articles]
