@@ -50,8 +50,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "web.wsgi.application"
 
-# No database: every piece of data is a cached read of a file or a network call (see multiplier/*).
-DATABASES = {}
+# No models: every piece of data is a cached read of a file or a network call (see multiplier/*).
+# A throwaway SQLite file is configured only so that a stray `manage.py migrate` succeeds instead of crashing.
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "America/New_York"

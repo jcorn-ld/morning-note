@@ -37,3 +37,14 @@ def test_get_news_calls_client_when_stubs_off(monkeypatch):
 def test_normalize_count(value, expected):
 	assert normalize_count(value) == expected
 	assert CONFIG.DEFAULT_COUNT in CONFIG.COUNT_OPTIONS
+
+
+def test_empty_news_result_is_not_left_in_the_cache(monkeypatch):
+	from multiplier.client.yfinance_client import news_cache, retrieve_news_for_symbol
+	monkeypatch.delenv("MORNING_NOTE_STUBS")
+	key = retrieve_news_for_symbol.__cache_key__("ZZTEST", 100)
+	news_cache.set(key, [], expire=60)                       # what the memoize would have stored
+	monkeypatch.setattr(news, "retrieve_news_for_symbol", retrieve_news_for_symbol)
+	monkeypatch.setattr(news.retrieve_news_for_symbol, "__wrapped__", lambda symbol, count=100: [], raising=False)
+	assert get_news("ZZTEST", 100) == []
+	assert news_cache.get(key) is None

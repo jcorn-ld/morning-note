@@ -1,7 +1,7 @@
 import logging
 
 from multiplier.client.stubs import CONFIG as STUBS, stubs_enabled
-from multiplier.client.yfinance_client import NewsArticle, retrieve_news_for_symbol
+from multiplier.client.yfinance_client import NewsArticle, news_cache, retrieve_news_for_symbol
 from multiplier.data.nyse_time import NYSETime
 
 
@@ -18,7 +18,11 @@ def get_news(symbol:str, count:int = CONFIG.FETCH_COUNT) -> [NewsArticle]:
 	symbol = symbol.strip().upper()
 	if stubs_enabled():
 		return stub_news(symbol, count)
-	return retrieve_news_for_symbol(symbol, count)
+	articles = retrieve_news_for_symbol(symbol, count)
+	if not articles:
+		# An empty result is usually Yahoo throttling, not an absence of news: do not let it sit in the cache.
+		news_cache.delete(retrieve_news_for_symbol.__cache_key__(symbol, count))
+	return articles
 
 def stub_news(symbol:str, count:int) -> [NewsArticle]:
 	now = NYSETime.now()
