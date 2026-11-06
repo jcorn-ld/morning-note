@@ -27,6 +27,17 @@ def test_check_thesis_without_thesis_keeps_news_unscored():
 	assert check.overall_read == ''
 
 
+def test_assessment_failure_keeps_news_unscored(monkeypatch):
+	def boom(thesis_body, articles):
+		raise RuntimeError("openai down")
+	monkeypatch.setattr("multiplier.analysis.thesis_check.assess_thesis", boom)
+	check = check_thesis("AMZN", 5)
+	assert check.thesis is not None
+	assert len(check.verdicts) == 5
+	assert all(verdict.score is None for verdict in check.verdicts)
+	assert check.score is None
+
+
 def test_stub_checks_never_enter_the_cache():
 	before = len(check_cache)
 	check_thesis("GE", 5)

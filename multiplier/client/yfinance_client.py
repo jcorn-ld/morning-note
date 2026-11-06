@@ -34,6 +34,7 @@ class StockTick:
 class CONFIG:
 	HISTORY_EXPIRY_SECONDS = 600
 	NEWS_CACHE_EXPIRY_SECONDS = 300
+	NEWS_COUNT = 100
 
 history_cache = diskcache.Cache(directory ='_cache/yfinance/history')
 @history_cache.memoize(name='history_cache', expire=CONFIG.HISTORY_EXPIRY_SECONDS)
@@ -75,22 +76,20 @@ def retrieve_history_for_dt(symbol:str, start_date:NYSETime, end_date:NYSETime, 
 
 news_cache = diskcache.Cache(directory ='_cache/yfinance/news')
 @news_cache.memoize(name='news_cache', expire=CONFIG.NEWS_CACHE_EXPIRY_SECONDS)
-def retrieve_news_for_symbol(symbol) -> [NewsArticle]:
-	logging.debug(f'Fetching articles for {symbol}')
-	results = yfinance.Search(symbol, news_count=100)
+def retrieve_news_for_symbol(symbol, count=CONFIG.NEWS_COUNT) -> [NewsArticle]:
+	logging.debug(f'Fetching {count} articles for {symbol}')
+	results = yfinance.Search(symbol, news_count=count)
 	news_articles = []
 
 	for i in results.news:
 		article_link = i['link']
-		article = Article(article_link)
-		article.download()
-		article.parse()
+		title, text = download_article(article_link, i.get('title'))
 
 		news_article = NewsArticle(
 			id = secrets.token_hex(8),
-			publish_time = i['providerPublishTime']*1000,
-			title = article.title,
-			text = article.text,
+			publish_time = NYSETime.from_timestamp(i['providerPublishTime']*1000),
+			title = title,
+			text = text,
 			link = i['link'],
 			local_path = None,
 			mime_type = None
@@ -99,3 +98,14 @@ def retrieve_news_for_symbol(symbol) -> [NewsArticle]:
 		news_articles.append(news_article)
 
 	return news_articles
+
+def download_article(link, fallback_title) -> (str, str):
+	"""Full text via newspaper; a failed download keeps the search-result title with empty text."""
+	try:
+		article = Article(link)
+		article.download()
+		article.parse()
+		return article.title or fallback_title, article.text
+	except Exception:
+		logging.warning(f'could not download article {link}', exc_info=True)
+		return fallback_title, ''

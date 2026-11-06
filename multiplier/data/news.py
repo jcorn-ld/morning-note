@@ -17,8 +17,7 @@ def get_news(symbol:str, count:int = CONFIG.DEFAULT_COUNT) -> [NewsArticle]:
 	symbol = symbol.strip().upper()
 	if stubs_enabled():
 		return stub_news(symbol, count)
-	# TODO step 2: pass `count` down to the client and have it emit NYSETime publish times.
-	return retrieve_news_for_symbol(symbol)[:count]
+	return retrieve_news_for_symbol(symbol, count)
 
 def stub_news(symbol:str, count:int) -> [NewsArticle]:
 	now = NYSETime.now()

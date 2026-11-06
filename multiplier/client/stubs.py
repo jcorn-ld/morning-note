@@ -1,3 +1,4 @@
+import logging
 import os
 
 
@@ -12,4 +13,7 @@ class CONFIG:
 
 def stubs_enabled() -> bool:
 	"""True when MORNING_NOTE_STUBS=1: client methods return lorem ipsum instead of making network calls."""
-	return os.environ.get(CONFIG.STUBS_ENV_VAR, '0') == '1'
+	use_stubs = os.environ.get(CONFIG.STUBS_ENV_VAR, '0') == '1'
+	if use_stubs:
+		logging.warning(f"Using stubs")
+	return use_stubs

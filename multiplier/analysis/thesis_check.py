@@ -50,7 +50,12 @@ def build_thesis_check(symbol:str, count:int) -> ThesisCheck:
 		verdicts = [ArticleVerdict(article, excerpt(article.text), None, '') for article in articles]
 		return ThesisCheck(symbol, count, thesis, verdicts, None, '')
 
-	assessment = assess_thesis(thesis.body, articles)
+	try:
+		assessment = assess_thesis(thesis.body, articles)
+	except Exception:
+		logging.exception(f'assessment failed for {symbol}; showing news unscored')
+		verdicts = [ArticleVerdict(article, excerpt(article.text), None, '') for article in articles]
+		return ThesisCheck(symbol, count, thesis, verdicts, None, '')
 	scored = {a.article_id: a for a in assessment.articles}
 	verdicts = []
 	for article in articles:

@@ -22,8 +22,13 @@ def test_stub_news_returns_count_articles_newest_first():
 def test_get_news_calls_client_when_stubs_off(monkeypatch):
 	monkeypatch.delenv("MORNING_NOTE_STUBS")
 	fake = [NewsArticle(id=str(n), publish_time=None, title=f"t{n}", text="", link="", local_path=None, mime_type=None) for n in range(7)]
-	monkeypatch.setattr(news, "retrieve_news_for_symbol", lambda symbol: fake if symbol == "GE" else [])
+	calls = []
+	def fake_client(symbol, count):
+		calls.append((symbol, count))
+		return fake[:count]
+	monkeypatch.setattr(news, "retrieve_news_for_symbol", fake_client)
 	assert get_news("ge", 5) == fake[:5]
+	assert calls == [("GE", 5)]
 
 
 @pytest.mark.parametrize("value, expected", [
