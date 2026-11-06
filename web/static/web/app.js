@@ -21,6 +21,16 @@
 		});
 	}
 
+	if (panel) {
+		function setLoading(evt, on) {
+			if (evt.detail && evt.detail.target === panel) panel.classList.toggle("is-loading", on);
+		}
+		document.body.addEventListener("htmx:beforeRequest", function (evt) { setLoading(evt, true); });
+		document.body.addEventListener("htmx:afterSettle", function (evt) { setLoading(evt, false); });
+		document.body.addEventListener("htmx:responseError", function (evt) { setLoading(evt, false); });
+		document.body.addEventListener("htmx:sendError", function (evt) { setLoading(evt, false); });
+	}
+
 	if (chartEl) {
 		Chart.init(chartEl);
 		Chart.load(chartEl.dataset.ticker);

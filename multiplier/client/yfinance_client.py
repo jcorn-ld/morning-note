@@ -1,5 +1,5 @@
+import hashlib
 import logging
-import secrets
 from dataclasses import dataclass
 
 import diskcache
@@ -86,7 +86,7 @@ def retrieve_news_for_symbol(symbol, count=CONFIG.NEWS_COUNT) -> [NewsArticle]:
 		title, text = download_article(article_link, i.get('title'))
 
 		news_article = NewsArticle(
-			id = secrets.token_hex(8),
+			id = article_id(article_link),
 			publish_time = NYSETime.from_timestamp(i['providerPublishTime']*1000),
 			title = title,
 			text = text,
@@ -98,6 +98,10 @@ def retrieve_news_for_symbol(symbol, count=CONFIG.NEWS_COUNT) -> [NewsArticle]:
 		news_articles.append(news_article)
 
 	return news_articles
+
+def article_id(link:str) -> str:
+	"""Stable id for an article: the same link always yields the same id, so downstream caches keyed on ids survive a refetch."""
+	return hashlib.sha1(link.encode('utf-8')).hexdigest()[:16]
 
 def download_article(link, fallback_title) -> (str, str):
 	"""Full text via newspaper; a failed download keeps the search-result title with empty text."""

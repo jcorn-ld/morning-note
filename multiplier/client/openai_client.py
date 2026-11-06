@@ -1,8 +1,13 @@
+import json
 import logging
 from dataclasses import dataclass
 
+import diskcache
+import openai
+
 from multiplier.client.stubs import CONFIG as STUBS, stubs_enabled
 from multiplier.client.yfinance_client import NewsArticle
+from multiplier.data.nyse_time import NYSETime
 
 
 @dataclass
@@ -18,19 +23,141 @@ class ThesisAssessment:
 	overall_read: str   # the morning read: a few sentences on what the news means for the thesis
 
 class CONFIG:
-	MODEL = 'gpt-4o-mini'    # TODO step 3: confirm model, prompt and response fields
+	MODEL = 'gpt-5.5'
+	REASONING_EFFORT = 'medium'
+	ARTICLE_TEXT_CHARS = 1500
+	TIMEOUT_SECONDS = 180
+	MAX_RETRIES = 2
+	ASSESSMENT_EXPIRY_SECONDS = 6 * 3600
 	STUB_SCORES = (0.82, 0.37, 0.61, 0.45, 0.93, 0.28, 0.55, 0.49)
 	STUB_SCORE = 0.63
 	STUB_RATIONALE_CHARS = 120
 	STUB_OVERALL_READ_CHARS = 440
 
-def assess_thesis(thesis_body:str, articles:[NewsArticle]) -> ThesisAssessment:
+RESPONSE_SCHEMA = {
+	'type': 'object',
+	'properties': {
+		'articles': {
+			'type': 'array',
+			'items': {
+				'type': 'object',
+				'properties': {
+					'id': {'type': 'string'},
+					'score': {'type': 'number'},
+					'rationale': {'type': 'string'},
+				},
+				'required': ['id', 'score', 'rationale'],
+				'additionalProperties': False,
+			},
+		},
+		'overall': {
+			'type': 'object',
+			'properties': {
+				'score': {'type': 'number'},
+				'read': {'type': 'string'},
+			},
+			'required': ['score', 'read'],
+			'additionalProperties': False,
+		},
+	},
+	'required': ['articles', 'overall'],
+	'additionalProperties': False,
+}
+
+INTRO = (
+	'You are the portfolio manager who wrote the investment thesis below. Read it as your own: its key drivers, '
+	'what would break it, and the upcoming catalysts. Today is {today} ET.\n'
+	'\n'
+	'=== THESIS ===\n'
+	'{thesis_body}\n'
+	'=== END THESIS ===\n'
+)
+
+ARTICLES_INSTRUCTION = (
+	'\n'
+	'Below are {count} recent news articles returned by a search for {symbol}. Some may not concern the company at all. '
+	'For each article, judge whether its content supports your thesis on a scale from 0 to 1, where 1 means strongly '
+	'supports, 0 means strongly undermines, and an article with no bearing on the thesis scores 0.5. Give a one- or '
+	'two-sentence rationale that cites the specific driver, risk, or catalyst the article touches.\n'
+)
+
+ARTICLE = (
+	'\n'
+	'--- ARTICLE id={id} ---\n'
+	'Published: {published} ET\n'
+	'Title: {title}\n'
+	'{text}\n'
+)
+
+OUTPUT_INSTRUCTION = (
+	'\n'
+	'Return a JSON object with two keys. "articles": a list with one entry per article above, each holding "id" '
+	'(copied exactly), "score" (a number from 0 to 1) and "rationale" (a string). "overall": an object holding "score" '
+	"(a number from 0 to 1, your net view of whether this morning's news supports the thesis) and \"read\" (three to five "
+	'sentences: what the news means for the thesis and what to watch today). '
+	'Do not include anything other than the raw JSON in your response. Ensure that the JSON is properly formatted. '
+	'Use “” to surround any direct quotes excerpted from an article.'
+)
+
+def assess_thesis(symbol:str, thesis_body:str, articles:[NewsArticle]) -> ThesisAssessment:
 	"""One call per symbol: scores every article against the thesis and returns an overall verdict."""
-	logging.debug(f'assessing {len(articles)} articles against a {len(thesis_body)} char thesis')
+	logging.debug(f'assessing {len(articles)} articles against the {symbol} thesis ({len(thesis_body)} chars)')
 	if stubs_enabled():
 		return stub_assess_thesis(articles)
-	# TODO step 3: build the prompt from thesis_body and the articles, call OpenAI in JSON mode, parse the reply.
-	raise NotImplementedError(f'OpenAI call is not wired yet; set {STUBS.STUBS_ENV_VAR}=1')
+	prompt = build_prompt(symbol, thesis_body, articles)
+	reply = request_assessment(prompt)
+	return parse_assessment(reply, [article.id for article in articles])
+
+def build_prompt(symbol:str, thesis_body:str, articles:[NewsArticle], today:NYSETime | None = None) -> str:
+	today = today or NYSETime.now()
+	parts = [INTRO.format(today=today.strftime('%A %d %B %Y'), thesis_body=thesis_body.strip())]
+	parts.append(ARTICLES_INSTRUCTION.format(count=len(articles), symbol=symbol))
+	for article in articles:
+		published = article.publish_time.strftime('%Y-%m-%d %H:%M') if article.publish_time else 'unknown'
+		parts.append(ARTICLE.format(
+			id = article.id,
+			published = published,
+			title = (article.title or '').strip(),
+			text = (article.text or '').strip()[:CONFIG.ARTICLE_TEXT_CHARS]
+		))
+	parts.append(OUTPUT_INSTRUCTION)
+	return ''.join(parts)
+
+assessment_cache = diskcache.Cache(directory ='_cache/openai/assessment')
+@assessment_cache.memoize(name='assessment_cache', expire=CONFIG.ASSESSMENT_EXPIRY_SECONDS)
+def request_assessment(prompt:str) -> str:
+	"""Sends the prompt and returns the model's raw JSON text. Cached on the full prompt."""
+	logging.debug(f'requesting assessment from {CONFIG.MODEL} ({len(prompt)} chars)')
+	client = openai.OpenAI(timeout=CONFIG.TIMEOUT_SECONDS, max_retries=CONFIG.MAX_RETRIES)
+	response = client.responses.create(
+		model = CONFIG.MODEL,
+		reasoning = {'effort': CONFIG.REASONING_EFFORT},
+		input = prompt,
+		text = {'format': {'type': 'json_schema', 'name': 'thesis_assessment', 'strict': True, 'schema': RESPONSE_SCHEMA}},
+	)
+	usage = response.usage
+	logging.info(f'{CONFIG.MODEL} usage: input={usage.input_tokens} output={usage.output_tokens} total={usage.total_tokens}')
+	return response.output_text
+
+def parse_assessment(reply:str, known_ids:[str]) -> ThesisAssessment:
+	"""Raw JSON text -> ThesisAssessment. Scores are clamped to 0..1; entries for ids we did not send are dropped."""
+	data = json.loads(reply)
+	known = set(known_ids)
+	assessments = []
+	for entry in data['articles']:
+		if entry['id'] not in known:
+			logging.warning(f'assessment for unknown article id {entry["id"]} dropped')
+			continue
+		assessments.append(ArticleAssessment(
+			article_id = entry['id'],
+			score = clamp_score(entry['score']),
+			rationale = str(entry.get('rationale', '')).strip()
+		))
+	overall = data['overall']
+	return ThesisAssessment(articles=assessments, score=clamp_score(overall['score']), overall_read=str(overall['read']).strip())
+
+def clamp_score(value) -> float:
+	return min(1.0, max(0.0, float(value)))
 
 def stub_assess_thesis(articles:[NewsArticle]) -> ThesisAssessment:
 	assessments = []

@@ -47,7 +47,7 @@
 			<div id="chart" class="chart" data-ticker="{{ default_ticker }}"></div>
 		</div>
 
-		<div class="panel panel--wide" id="position-panel"
+		<div class="panel panel--wide is-loading" id="position-panel"
 			hx-get="{% url 'position_panel' default_ticker %}"
 			hx-trigger="load"
 			hx-swap="innerHTML">
