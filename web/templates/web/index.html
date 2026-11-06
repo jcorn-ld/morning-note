@@ -15,24 +15,22 @@
 			<div class="panel__head">
 				<h2>Positions</h2>
 			</div>
-			{% if briefs %}
+			{% if positions %}
 				<table class="table">
 					<thead>
-						<tr><th>Ticker</th><th>Side</th><th>Read</th></tr>
+						<tr><th>Symbol</th><th>Company</th></tr>
 					</thead>
 					<tbody>
-						{% for b in briefs %}
-							<tr class="table__row" data-ticker="{{ b.ticker }}">
-								<td class="mono">{{ b.ticker }}</td>
-								<td><span class="tag tag--{{ b.side|lower }}">{{ b.side|default:"—" }}</span></td>
-								<td class="dim">{{ b.summary|truncatechars:80 }}</td>
+						{% for p in positions %}
+							<tr class="table__row{% if p.symbol == default_ticker %} is-active{% endif %}" data-ticker="{{ p.symbol }}">
+								<td class="mono">{{ p.symbol }}</td>
+								<td class="dim">{{ p.company }}</td>
 							</tr>
 						{% endfor %}
 					</tbody>
 				</table>
 			{% else %}
-				<p class="dim empty">Run <code>python manage.py refresh_brief</code> to populate.</p>
-				{# Recommended: render positions.csv here regardless, via multiplier.data.positions. #}
+				<p class="dim empty">No positions in <code>assets/positions.csv</code>.</p>
 			{% endif %}
 		</div>
 

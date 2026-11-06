@@ -7,6 +7,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from multiplier.data.positions import get_positions
 from web.models import Brief
 
 
@@ -17,13 +18,12 @@ def _latest_as_of():
 
 def index(request):
 	as_of = _latest_as_of()
-	briefs = Brief.objects.filter(as_of=as_of) if as_of else Brief.objects.none()
-	# Recommended: positions = multiplier.data.positions.load(settings.ASSETS_DIR / "positions.csv")
-	# so the table renders every position even before the first refresh has run.
+	positions = get_positions()
+	positions.sort(key=lambda position: position.symbol)
 	context = {
 		"as_of": as_of,
-		"briefs": briefs,
-		"default_ticker": briefs.first().ticker if briefs.exists() else "SPY",
+		"positions": positions,
+		"default_ticker": positions[0].symbol if positions else "SPY",
 	}
 	return render(request, "web/index.html", context)
 
