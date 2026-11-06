@@ -1,0 +1,49 @@
+/* Design tokens mirrored from multiplier.ai. Everything else should reference these. */
+
+:root {
+	--bg: #f4f0e6;
+	--bg-raised: #fffdf8;
+	--bg-panel: #e7ebe5;
+	--line: #00422521;
+	--line-strong: #00422540;
+	--text: #172019;
+	--text-dim: #556158;
+	--text-faint: #626f66;
+	--accent: #004225;
+	--accent-dim: #00422561;
+	--accent-faint: #00422514;
+	--accent-contrast: #fff;
+	--accent-hover: #0b5135;
+	--brand: #00633a;
+	--rose: #8a2432;
+	--panel-fill: #fffdf866;
+	--header-bg: #f4f0e6e0;
+
+	--serif: "Instrument Serif", Georgia, serif;
+	--sans: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+	--mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+
+	--container: 1264px;
+	--gutter: clamp(20px, 4vw, 48px);
+	--ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+[data-theme=dark] {
+	--bg: #004225;
+	--bg-raised: #0a5230;
+	--bg-panel: #0d5a35;
+	--line: #ffffff24;
+	--line-strong: #ffffff47;
+	--text: #fffef8;
+	--text-dim: #d8e1dc;
+	--text-faint: #becdc5;
+	--accent: #fff;
+	--accent-dim: #fff6;
+	--accent-faint: #ffffff1a;
+	--accent-contrast: #004225;
+	--accent-hover: #f4f0e6;
+	--brand: #b7ddc4;
+	--rose: #f0c3c8;
+	--panel-fill: #ffffff09;
+	--header-bg: #004225e0;
+}

@@ -1,0 +1,40 @@
+<div class="panel__head">
+	<h2>{{ ticker }}</h2>
+	{% if brief %}<span class="tag tag--{{ brief.side|lower }}">{{ brief.side }}</span>{% endif %}
+</div>
+
+<div class="panel__cols">
+	<div>
+		<h3 class="label">Morning read</h3>
+		{% if brief %}
+			<p>{{ brief.summary|linebreaksbr }}</p>
+		{% else %}
+			<p class="dim">No brief for {{ ticker }} yet.</p>
+		{% endif %}
+	</div>
+
+	<div>
+		<h3 class="label">Thesis</h3>
+		{% if thesis %}
+			<p>{{ thesis }}</p>
+		{% else %}
+			<p class="dim">Thesis not loaded.</p>
+		{% endif %}
+	</div>
+
+	<div>
+		<h3 class="label">News</h3>
+		{% if news %}
+			<ul class="news">
+				{% for item in news %}
+					<li class="news__item">
+						<span class="news__time mono dim">{{ item.published }}</span>
+						<a class="news__link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title }}</a>
+					</li>
+				{% endfor %}
+			</ul>
+		{% else %}
+			<p class="dim">No headlines.</p>
+		{% endif %}
+	</div>
+</div>

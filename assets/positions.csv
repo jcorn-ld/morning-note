@@ -1,0 +1,21 @@
+ticker,company,side,shares,entry_date,entry_price,pct_of_nav
+NVDA,NVIDIA Corporation,long,279000,2026-08-28,217.55,9.50
+MTG,MGIC Investment Corporation,long,1786500,2026-08-26,31.29,8.00
+CGNX,Cognex Corporation,long,769500,2026-08-19,60.64,7.00
+AMZN,"Amazon.com, Inc.",long,164500,2026-09-22,254.98,6.51
+TMDX,"TransMedics Group, Inc.",long,550500,2026-09-10,85.04,6.00
+MOD,Modine Manufacturing Company,long,258000,2026-09-09,171.22,5.50
+LNTH,"Lantheus Holdings, Inc.",long,319500,2026-09-17,100.80,5.00
+GOOGL,Alphabet Inc.,long,90000,2026-09-29,340.92,4.51
+WMS,"Advanced Drainage Systems, Inc.",long,195500,2026-08-13,149.23,4.00
+LLY,Eli Lilly and Company,long,15000,2026-08-07,1185.71,3.00
+VIAV,Viavi Solutions Inc.,long,480500,2026-09-03,33.63,2.50
+GE,GE Aerospace,long,32500,2026-08-04,377.28,1.51
+MGY,Magnolia Oil & Gas Corporation,long,242500,2026-09-24,24.74,1.00
+SWK,"Stanley Black & Decker, Inc.",short,322000,2026-08-05,103.27,5.00
+OSCR,"Oscar Health, Inc.",short,816500,2026-09-15,32.44,4.00
+FSLY,"Fastly, Inc.",short,818500,2026-09-30,25.67,3.50
+BAX,Baxter International Inc.,short,770500,2026-08-12,26.95,3.00
+ELF,"e.l.f. Beauty, Inc.",short,127000,2026-10-09,109.23,2.25
+TREX,"Trex Company, Inc.",short,192500,2026-10-16,45.73,1.50
+FIGS,"FIGS, Inc.",short,234500,2026-10-21,19.98,0.75

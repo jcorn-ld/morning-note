@@ -1,0 +1,56 @@
+{% extends "web/base.html" %}
+
+{% block nav %}
+	<span class="header__meta">{% if as_of %}As of {{ as_of|date:"D j M Y" }}{% else %}No brief yet{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+	<section class="hero">
+		<h1 class="hero__title">What changed overnight</h1>
+		<p class="hero__sub">Price action and news against each position's thesis.</p>
+	</section>
+
+	<section class="grid">
+		<div class="panel positions">
+			<div class="panel__head">
+				<h2>Positions</h2>
+			</div>
+			{% if briefs %}
+				<table class="table">
+					<thead>
+						<tr><th>Ticker</th><th>Side</th><th>Read</th></tr>
+					</thead>
+					<tbody>
+						{% for b in briefs %}
+							<tr class="table__row" data-ticker="{{ b.ticker }}">
+								<td class="mono">{{ b.ticker }}</td>
+								<td><span class="tag tag--{{ b.side|lower }}">{{ b.side|default:"—" }}</span></td>
+								<td class="dim">{{ b.summary|truncatechars:80 }}</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			{% else %}
+				<p class="dim empty">Run <code>python manage.py refresh_brief</code> to populate.</p>
+				{# Recommended: render positions.csv here regardless, via multiplier.data.positions. #}
+			{% endif %}
+		</div>
+
+		<div class="panel">
+			<div class="panel__head">
+				<h2>Chart</h2>
+				<form class="ticker-form" id="ticker-form">
+					<input class="input mono" id="ticker-input" name="ticker" value="{{ default_ticker }}" autocomplete="off">
+					<button class="btn btn--small btn--solid" type="submit">Load</button>
+				</form>
+			</div>
+			<div id="chart" class="chart" data-ticker="{{ default_ticker }}"></div>
+		</div>
+
+		<div class="panel panel--wide" id="position-panel"
+			hx-get="{% url 'position_panel' default_ticker %}"
+			hx-trigger="load"
+			hx-swap="innerHTML">
+		</div>
+	</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+Django>=5.1,<6.0
+gunicorn>=23.0
+whitenoise>=6.7
+dj-database-url>=2.3
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+
+# Library-side dependencies (multiplier/*). Uncomment as you adopt them.
+# yfinance
+# feedparser
+# python-docx
+# openai
+# pandas
+
+# Dev
+pytest>=8.3
+pytest-django>=4.9

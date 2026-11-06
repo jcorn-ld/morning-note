@@ -1,0 +1,43 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{% block title %}Morning Brief{% endblock %}</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="{% static 'web/tokens.css' %}">
+	<link rel="stylesheet" href="{% static 'web/app.css' %}">
+	<script>
+		(function () {
+			try {
+				var t = localStorage.getItem("theme");
+				if (t) document.documentElement.setAttribute("data-theme", t);
+			} catch (e) {}
+		})();
+	</script>
+	<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+	<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+	<header class="header">
+		<div class="container header__inner">
+			<a class="brand" href="{% url 'index' %}">Morning Brief</a>
+			<nav class="header__nav">
+				{% block nav %}{% endblock %}
+				<button class="btn btn--small" type="button" id="theme-toggle">Theme</button>
+			</nav>
+		</div>
+	</header>
+	<main class="container">
+		{% block content %}{% endblock %}
+	</main>
+	<footer class="container footer">
+		{% block footer %}{% endblock %}
+	</footer>
+	<script src="{% static 'web/chart.js' %}"></script>
+	<script src="{% static 'web/app.js' %}"></script>
+</body>
+</html>

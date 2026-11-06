@@ -1,0 +1,44 @@
+(function () {
+	var chartEl = document.getElementById("chart");
+	var form = document.getElementById("ticker-form");
+	var input = document.getElementById("ticker-input");
+	var panel = document.getElementById("position-panel");
+	var toggle = document.getElementById("theme-toggle");
+
+	function select(ticker) {
+		ticker = ticker.trim().toUpperCase();
+		if (!ticker) return;
+		if (input) input.value = ticker;
+		if (chartEl) Chart.load(ticker);
+		if (panel) htmx.ajax("GET", "/panel/" + encodeURIComponent(ticker) + "/", { target: "#position-panel", swap: "innerHTML" });
+		document.querySelectorAll(".table__row").forEach(function (row) {
+			row.classList.toggle("is-active", row.dataset.ticker === ticker);
+		});
+	}
+
+	if (chartEl) {
+		Chart.init(chartEl);
+		Chart.load(chartEl.dataset.ticker);
+	}
+
+	if (form) {
+		form.addEventListener("submit", function (e) {
+			e.preventDefault();
+			select(input.value);
+		});
+	}
+
+	document.querySelectorAll(".table__row").forEach(function (row) {
+		row.addEventListener("click", function () { select(row.dataset.ticker); });
+	});
+
+	if (toggle) {
+		toggle.addEventListener("click", function () {
+			var root = document.documentElement;
+			var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+			root.setAttribute("data-theme", next);
+			try { localStorage.setItem("theme", next); } catch (e) {}
+			Chart.applyTheme();
+		});
+	}
+})();
