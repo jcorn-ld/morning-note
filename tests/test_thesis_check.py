@@ -29,7 +29,7 @@ def test_check_thesis_without_thesis_keeps_news_unscored():
 
 def test_assessment_failure_keeps_news_unscored(monkeypatch):
 	def boom(symbol, thesis_body, articles):
-		raise RuntimeError("openai down")
+		raise RuntimeError("model down")
 	monkeypatch.setattr("multiplier.analysis.thesis_check.assess_thesis", boom)
 	check = check_thesis("AMZN")
 	assert check.thesis is not None

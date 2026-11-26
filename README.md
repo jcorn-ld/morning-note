@@ -5,7 +5,7 @@ Python 3.11, one variable locally.
 	git clone <repo> && cd <repo>
 	python -m venv .venv && source .venv/bin/activate
 	pip install -r requirements.txt
-	cp .env.example .env   # set OPENAI_API_KEY and MORNING_NOTE_STUBS=0
+	cp .env.example .env   # set ANTHROPIC_API_KEY and MORNING_NOTE_STUBS=0
 	python manage.py runserver
 
 No database in use (a throwaway sqlite config exists so a stray migrate is
@@ -14,7 +14,7 @@ two cold; `python manage.py refresh_brief` does all twenty in about two
 minutes. Tests are `python -m pytest`, in stub mode.
 
 Deploy: one Railway web service, start command in `railway.json`, Python
-3.11 pinned, no plugins. Variables: `OPENAI_API_KEY`, `DJANGO_SECRET_KEY`,
+3.11 pinned, no plugins. Variables: `ANTHROPIC_API_KEY`, `DJANGO_SECRET_KEY`,
 `MORNING_NOTE_SCHEDULER=1` (7am run).
 
 ### B. Coding tools

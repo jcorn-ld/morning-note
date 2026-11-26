@@ -1,7 +1,7 @@
 import logging
 from dataclasses import dataclass
 
-from multiplier.client.openai_client import assess_thesis
+from multiplier.analysis.assessment import assess_thesis
 from multiplier.client.yfinance_client import NewsArticle
 from multiplier.data.news import get_news
 from multiplier.data.theses import Thesis, get_thesis
@@ -28,7 +28,7 @@ class CONFIG:
 def check_thesis(symbol:str) -> ThesisCheck:
 	"""
 	The one object the position panel renders: thesis, latest news, and the per-article and overall verdicts.
-	Pure assembly; every network call underneath (news, thesis file, OpenAI) carries its own cache.
+	Pure assembly; every network call underneath (news, thesis file, the model) carries its own cache.
 	"""
 	symbol = symbol.strip().upper()
 	logging.debug(f'checking thesis for {symbol}')
